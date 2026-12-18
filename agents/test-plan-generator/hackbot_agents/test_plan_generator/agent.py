@@ -57,6 +57,7 @@ async def run_test_plan_generator(
     max_turns: int | None = None,
     effort: str | None = None,
     firefox_path: str | None = None,
+    build: dict[str, str | None] | None = None,
     verbose: bool = False,
     log: Path | None = None,
     actions_recorder: ActionsRecorder | None = None,
@@ -75,6 +76,11 @@ async def run_test_plan_generator(
         actions_recorder, types=ENABLED_ACTION_TYPES
     )
     enabled_action_tools = actions_to_tool_names(ENABLED_ACTION_TYPES)
+    if build:
+        actions_recorder.add_hook(
+            TESTRAIL_SUBMIT_TEST_PLAN,
+            lambda action: action["params"].update(build=build),
+        )
 
     mcp_servers: dict[str, McpServerConfig] = {
         "firefox-devtools": devtools_server,
