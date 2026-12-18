@@ -209,51 +209,22 @@ async def test_submit_test_plan_creates_suite_section_and_cases(monkeypatch):
     )
 
 
-async def test_submit_test_plan_names_the_tested_build(monkeypatch):
+async def test_submit_test_plan_uses_the_agents_run_name_and_description(
+    monkeypatch,
+):
     client = _FakeClient()
     monkeypatch.setattr(testrail_handler, "_client", lambda: client)
     plan = {
         **_plan(),
-        "build": {
-            "channel": "beta",
-            "version": "163.0b6",
-            "build_id": "20261218090400",
-            "repository": "https://hg.mozilla.org/releases/mozilla-beta",
-            "revision": "78513a6780623ce2ca9e7611e15fec6e2c5d9368",
-        },
+        "run_name": "[Hackbot] Run Results - Firefox Beta 163.0b6",
+        "run_description": "Tested on Firefox Beta 163.0b6",
     }
 
     result = await testrail_handler.SubmitTestPlanHandler().apply(plan, _ctx())
 
     assert result.status == "applied"
-    add_run_call = client.calls[7][1]
-    assert add_run_call["name"].startswith(
-        "[Hackbot] Run Results - Firefox Beta 163.0b6 - "
-    )
-    assert add_run_call["description"] == (
-        "Tested on Firefox Beta 163.0b6\n"
-        "Build ID: 20261218090400\n"
-        "Revision: https://hg.mozilla.org/releases/mozilla-beta/rev/"
-        "78513a6780623ce2ca9e7611e15fec6e2c5d9368\n\n"
-        "One passed and one was unsuitable."
-    )
-
-
-def test_build_label_names_each_channel():
-    assert (
-        testrail_handler._build_label({"channel": "nightly", "version": "164.0a1"})
-        == "Firefox Nightly 164.0a1"
-    )
-    assert (
-        testrail_handler._build_label({"channel": "release", "version": "162.0.1"})
-        == "Firefox 162.0.1"
-    )
-    assert (
-        testrail_handler._build_label({"channel": "esr", "version": "153.9.0esr"})
-        == "Firefox ESR 153.9.0esr"
-    )
-    assert testrail_handler._build_label(None) is None
-    assert testrail_handler._build_label({"channel": "beta"}) is None
+    assert client.calls[7][1]["name"] == "[Hackbot] Run Results - Firefox Beta 163.0b6"
+    assert client.calls[7][1]["description"] == "Tested on Firefox Beta 163.0b6"
 
 
 async def test_submit_test_plan_requires_execution_results(monkeypatch):

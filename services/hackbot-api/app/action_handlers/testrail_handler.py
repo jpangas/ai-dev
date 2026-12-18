@@ -60,40 +60,9 @@ def _separated_steps(test_case: dict[str, Any]) -> list[CaseStep]:
     ]
 
 
-_CHANNEL_NAMES = {"nightly": "Nightly", "beta": "Beta", "esr": "ESR"}
-
-
-def _build_label(build: Any) -> str | None:
-    """The tested build as people name it, e.g. "Firefox Beta 163.0b6"."""
-    if not isinstance(build, dict) or not build.get("version"):
-        return None
-    channel = _CHANNEL_NAMES.get(str(build.get("channel")))
-    # Release builds are just "Firefox <version>".
-    name = f"Firefox {channel}" if channel else "Firefox"
-    return f"{name} {build['version']}"
-
-
-def _run_name(build: Any = None) -> str:
+def _run_name() -> str:
     stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-    label = _build_label(build)
-    if label:
-        return f"[Hackbot] Run Results - {label} - {stamp}"
     return f"[Hackbot] Run Results - {stamp}"
-
-
-def _run_description(summary: str, build: Any = None) -> str:
-    label = _build_label(build)
-    if not label:
-        return summary
-    lines = [f"Tested on {label}"]
-    if build.get("build_id"):
-        lines.append(f"Build ID: {build['build_id']}")
-    if build.get("revision"):
-        revision = build["revision"]
-        if build.get("repository"):
-            revision = f"{build['repository']}/rev/{revision}"
-        lines.append(f"Revision: {revision}")
-    return "\n".join(lines) + (f"\n\n{summary}" if summary else "")
 
 
 def _result_comment(result: dict[str, Any]) -> str:
@@ -173,8 +142,8 @@ class SubmitTestPlanHandler:
                 run = await client.add_run(
                     suite_id=suite_id,
                     case_ids=case_ids,
-                    name=_run_name(params.get("build")),
-                    description=_run_description(summary, params.get("build")),
+                    name=params.get("run_name") or _run_name(),
+                    description=params.get("run_description") or summary,
                 )
                 await client.add_results_for_cases(
                     run.id,

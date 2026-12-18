@@ -52,9 +52,10 @@ The same fields are the agent's input schema in hackbot-api
 Nothing reaches TestRail during the run. When the action is applied,
 [testrail_handler.py](../../services/hackbot-api/app/action_handlers/testrail_handler.py)
 creates a new `[Hackbot] - <feature>` suite with the cases, then a run with
-their results. The run is named after the tested build (e.g.
-`[Hackbot] Run Results - Firefox Beta 163.0b6 - <date>`), and its description
-lists the build, then the action's `summary`. The agent
+their results. The agent sets the run's name and description on the action
+(`run_name`, `run_description`), so the run is named after the tested build
+(e.g. `[Hackbot] Run Results - Firefox Beta 163.0b6 - <date>`) and its
+description lists the build, then the action's `summary`. The agent
 does not opt into auto-apply, so the action waits to be applied from the
 Hackbot UI.
 
